@@ -2958,6 +2958,10 @@ Documentation 📝
 Bug fixes 🐛
 ~~~~~~~~~~~~
   
+* ``Prod.simplify()`` and ``Prod.terms()`` no longer drop factors that act on no wires,
+  such as :class:`~.GlobalPhase` or ``qp.exp(qp.Identity(), c)``.
+  `(#XXXX) <https://github.com/PennyLaneAI/pennylane/pull/XXXX>`__
+
 * Fixed ``num-iters`` hint handling for :func:`~.for_loop` and :func:`~.while_loop`.
   Stacked hints consistently use outer-hint precedence across spelling variants, empty or
   unrelated hints preserve existing estimates, and nonfinite values raise a clear ``ValueError``.

@@ -331,7 +331,7 @@ class TestSorting:  # pylint: disable=too-few-public-methods
             qp.assert_equal(expected, actual)
 
 
-class TestTerms:  # pylint: disable=too-few-public-methods
+class TestTerms:
     """Tests for ``Prod2.terms``."""
 
     def test_terms_with_sum_and_scalar_factors(self):
@@ -354,6 +354,16 @@ class TestTerms:  # pylint: disable=too-few-public-methods
             assert np.allclose(
                 qp.matrix(actual, wire_order=[0, 1]), qp.matrix(expected, wire_order=[0, 1])
             )
+
+    @pytest.mark.parametrize("make_prod", [Prod2, lambda factors: Prod(*factors)])
+    def test_terms_keeps_wireless_factors(self, make_prod):
+        """Test that factors without wires are not dropped from the terms."""
+        op = make_prod([qp.exp(qp.Identity(), 2.0), qp.Z(0)])
+
+        coeffs, ops = op.terms()
+
+        mat = sum(c * qp.matrix(o, wire_order=[0]) for c, o in zip(coeffs, ops, strict=True))
+        assert np.allclose(mat, qp.matrix(op, wire_order=[0]))
 
 
 class TestSimplify:
@@ -392,6 +402,22 @@ class TestSimplify:
         simplified = op.simplify()
 
         qp.assert_equal(simplified, qp.RY(0.3, 1))
+
+    @pytest.mark.parametrize("make_prod", [Prod2, lambda factors: Prod(*factors)])
+    def test_simplify_keeps_wireless_factors(self, make_prod):
+        """Test that factors without wires, such as GlobalPhase, are not dropped."""
+        op = make_prod([qp.GlobalPhase(0.7), qp.RX(0.2, 0), qp.Hadamard(1)])
+
+        simplified = op.simplify()
+
+        assert np.allclose(
+            qp.matrix(simplified, wire_order=[0, 1]), qp.matrix(op, wire_order=[0, 1])
+        )
+        # the global phase becomes a relative phase once the operator is controlled
+        assert np.allclose(
+            qp.matrix(qp.ctrl(simplified, 2), wire_order=[0, 1, 2]),
+            qp.matrix(qp.ctrl(op, 2), wire_order=[0, 1, 2]),
+        )
 
 
 class TestValidity:

@@ -498,16 +498,26 @@ class _ProductFactorsGrouping:
         if not self._non_pauli_factors:
             return
         for wire in wires:
-            for key, (_, exponent, op) in list(self._non_pauli_factors.items()):
+            for key in list(self._non_pauli_factors):
                 if wire in key:
-                    self._non_pauli_factors.pop(key)
-                    if exponent == 0:
-                        continue
-                    if exponent != 1:
-                        pow_cls = Pow2 if isinstance(op, Operator2) else Pow
-                        op = pow_cls(base=op, z=exponent).simplify()
-                    if not isinstance(op, qp.Identity):
-                        self._factors += ((op,),)
+                    self._pop_non_pauli_factor(key)
+        # factors without wires (e.g. ``GlobalPhase``) are stored under an empty key, which
+        # does not contain any wire, so they must be removed separately
+        for key in list(self._non_pauli_factors):
+            if len(key) == 0:
+                self._pop_non_pauli_factor(key)
+
+    def _pop_non_pauli_factor(self, key):
+        """Remove the factor stored under ``key`` in ``self._non_pauli_factors`` and add it to the
+        ``self._factors`` tuple."""
+        _, exponent, op = self._non_pauli_factors.pop(key)
+        if exponent == 0:
+            return
+        if exponent != 1:
+            pow_cls = Pow2 if isinstance(op, Operator2) else Pow
+            op = pow_cls(base=op, z=exponent).simplify()
+        if not isinstance(op, qp.Identity):
+            self._factors += ((op,),)
 
     def _remove_pauli_factors(self, wires: list[int]):
         """Remove all Pauli factors from the ``self._pauli_factors`` dictionary that act on the
